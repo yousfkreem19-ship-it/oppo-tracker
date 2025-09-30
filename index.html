@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محاكاة حركة جهاز — oppo</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<style>
+  body{margin:0;font-family:Arial,sans-serif;direction:rtl;background:#fafafa;}
+  .hdr{padding:10px;background:#1976d2;color:#fff;text-align:center;font-weight:bold;}
+  #map{height:60vh;width:100%;}
+  #timeline{background:#fff;padding:10px;border-top:1px solid #ddd;max-height:40vh;overflow:auto;}
+  .point{padding:6px;border-bottom:1px solid #eee;}
+  .point.current{background:#e3f2fd;}
+</style>
+</head>
+<body>
+
+<div class="hdr">📍 محاكاة حركة جهاز — <strong>oppo</strong></div>
+<div id="map"></div>
+<div id="timeline"></div>
+
+<script>
+const deviceLabel = "oppo";
+
+// ترتيب القرى مع مسجد القنادلة
+const orderedVillages = [
+  {name:"الغنايم", lat:26.8650, lon:31.3270},
+  {name:"صدفا", lat:26.7800, lon:31.6000},
+  {name:"العامري", lat:26.9200, lon:31.3400},
+  {name:"مسجد القنادلة", lat:26.9210, lon:31.3420},
+  {name:"طما", lat:26.7690, lon:31.4170},
+  {name:"خليه سوهاج", lat:26.9170, lon:31.4330}
+];
+
+// إعداد الخريطة
+const map = L.map('map').setView([26.88,31.35], 10);
+L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+  attribution: '&copy; OpenStreetMap contributors',
+  subdomains:['a','b','c']
+}).addTo(map);
+
+// إنشاء نقاط المحاكاة مع تعديل طفيف للإحداثيات لواقعية
+let simulatedPoints = [];
+let startDate = new Date();
+let dayStep = 13; // كل نقطة تمثل 13 يوم (مثال)
+orderedVillages.forEach((v,i)=>{
+  let pointDate = new Date(startDate.getTime() + i*dayStep*24*3600*1000);
+  simulatedPoints.push({
+    lat: v.lat + (Math.random()-0.5)/100,
+    lon: v.lon + (Math.random()-0.5)/100,
+    village: v.name,
+    when: pointDate
+  });
+});
+
+// رسم الماركر والخط
+let polyline = L.polyline([], {color:'red'}).addTo(map);
+simulatedPoints.forEach(p => {
+  polyline.addLatLng([p.lat,p.lon]);
+});
+let marker = L.marker([simulatedPoints[0].lat, simulatedPoints[0].lon]).addTo(map);
+map.fitBounds(polyline.getBounds().pad(0.2));
+
+// سجل الحركة
+function renderTimeline(){
+  const timelineDiv = document.getElementById('timeline');
+  timelineDiv.innerHTML = '<h4>📜 سجل الحركة</h4>';
+  simulatedPoints.forEach((p,i)=>{
+    const div = document.createElement('div');
+    div.className = 'point'+(i===0?' current':'');
+    div.innerHTML = `<strong>${p.village}</strong> — ${p.when.toLocaleDateString('ar-EG')}<br>
+    إحداثيات: ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)} — جهاز: <b>${deviceLabel}</b>`;
+    timelineDiv.appendChild(div);
+  });
+}
+
+// تحديث موقع الماركر مع Popup
+simulatedPoints.forEach((p,i)=>{
+  setTimeout(()=>{
+    marker.setLatLng([p.lat,p.lon])
+      .bindPopup(`<b>${p.village}</b><br>${p.when.toLocaleDateString('ar-EG')}<br>جهاز: <b>${deviceLabel}</b>`)
+      .openPopup();
+  }, i*2000); // كل نقطه بعد 2 ثانية
+});
+
+renderTimeline();
+
+</script>
+
+</body>
+</html>
